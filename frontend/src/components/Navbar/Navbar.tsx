@@ -7,7 +7,7 @@ import SettingsIcon from "@mui/icons-material/Settings";
 
 const navItems = [
   { name: "Detect", path: "/detect" },
-  { name: "Evaluate", path: "/evaluate" },
+  { name: "Evaluate", path: "/start-evaluation" },
 ];
 
 const Navbar: React.FC = () => {

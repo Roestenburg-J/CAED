@@ -169,7 +169,7 @@ export default function Home() {
                             color="warning"
                             onClick={() =>
                               router.push(
-                                `/detect?dataset_id=${detection.dataset_id}&resume=true`
+                                `/detect?dataset_id=${detection.dataset_id}&resume=true&attribute=${detection.attribute_selected}&dep=${detection.dependency_selected}&depViol=${detection.dep_violations_selected}`
                               )
                             }
                             style={{ marginLeft: "8px" }}

@@ -398,7 +398,12 @@ const DetectionForm = <T,>({
     }
   };
 
-  const resumeDetection = useCallback(async (datasetId: string) => {
+  const resumeDetection = useCallback(async (
+    datasetId: string,
+    runAttribute: boolean,
+    runDep: boolean,
+    runDepViol: boolean,
+  ) => {
     // Step 1: Load and display the dataset
     try {
       const dataset = await getDataset(datasetId);
@@ -419,36 +424,55 @@ const DetectionForm = <T,>({
       return;
     }
 
-    // Step 2: Reset states and mark all analyses as requested + loading
+    // Step 2: Reset states and mark only selected analyses as requested + loading
     setDetectionError({ attribute: false, dependency: false, violations: false, combined: false });
-    setRequestedStates({ attribute: true, dependency: true, violations: true, combined: true });
-    setLoadingStates({ attribute: true, dependency: true, violations: true, combined: true });
+    setRequestedStates({
+      attribute: runAttribute,
+      dependency: runDep,
+      violations: runDepViol,
+      combined: runAttribute && runDep && runDepViol,
+    });
+    setLoadingStates({
+      attribute: runAttribute,
+      dependency: runDep,
+      violations: runDepViol,
+      combined: runAttribute && runDep && runDepViol,
+    });
 
-    // Step 3: Run attribute and dependency in parallel, chain violations after dependency
-    const attributePromise = detectAttributeErrors(datasetId)
-      .then((result) => setAttributeResults(result))
-      .catch(() => setDetectionError((prev) => ({ ...prev, attribute: true })))
-      .finally(() => setLoadingStates((prev) => ({ ...prev, attribute: false })));
+    // Step 3: Run selected analyses; violations chain after dependency
+    const attributePromise = runAttribute
+      ? detectAttributeErrors(datasetId)
+          .then((result) => setAttributeResults(result))
+          .catch(() => setDetectionError((prev) => ({ ...prev, attribute: true })))
+          .finally(() => setLoadingStates((prev) => ({ ...prev, attribute: false })))
+      : Promise.resolve();
 
-    const dependencyPromise = detectDependencies(datasetId)
-      .then((result) => setDependencyResults(result))
-      .catch(() => setDetectionError((prev) => ({ ...prev, dependency: true })))
-      .finally(() => setLoadingStates((prev) => ({ ...prev, dependency: false })));
+    const dependencyPromise = runDep
+      ? detectDependencies(datasetId)
+          .then((result) => setDependencyResults(result))
+          .catch(() => setDetectionError((prev) => ({ ...prev, dependency: true })))
+          .finally(() => setLoadingStates((prev) => ({ ...prev, dependency: false })))
+      : Promise.resolve();
 
-    const violationPromise = dependencyPromise.then(() =>
-      detectDepViolations(datasetId)
-        .then((result) => setDepViolationResults(result))
-        .catch(() => setDetectionError((prev) => ({ ...prev, violations: true })))
-        .finally(() => setLoadingStates((prev) => ({ ...prev, violations: false })))
-    );
+    let violationPromise = Promise.resolve();
+    if (runDepViol) {
+      violationPromise = dependencyPromise.then(() =>
+        detectDepViolations(datasetId)
+          .then((result) => setDepViolationResults(result))
+          .catch(() => setDetectionError((prev) => ({ ...prev, violations: true })))
+          .finally(() => setLoadingStates((prev) => ({ ...prev, violations: false })))
+      );
+    }
 
     await Promise.all([attributePromise, dependencyPromise, violationPromise]);
 
-    // Step 4: Combined results after all three complete
-    retreiveCombinedResults(datasetId)
-      .then((result) => setCombinedOutput(result))
-      .catch(() => setDetectionError((prev) => ({ ...prev, combined: true })))
-      .finally(() => setLoadingStates((prev) => ({ ...prev, combined: false })));
+    // Step 4: Combined results only when all three were selected
+    if (runAttribute && runDep && runDepViol) {
+      retreiveCombinedResults(datasetId)
+        .then((result) => setCombinedOutput(result))
+        .catch(() => setDetectionError((prev) => ({ ...prev, combined: true })))
+        .finally(() => setLoadingStates((prev) => ({ ...prev, combined: false })));
+    }
   }, [
     setLoadingStates, setRequestedStates, setDetectionError,
     setAttributeResults, setDependencyResults, setDepViolationResults,
@@ -590,8 +614,8 @@ const DetectionForm = <T,>({
       prevDatasetIdRef.current = dataset_id;
       setFileResults({ dataset_id });
       if (resume) {
-        setDetectionSettings({ attribute: true, dependency: true, violations: true });
-        resumeDetection(dataset_id);
+        setDetectionSettings({ attribute, dependency: dep, violations: depViol });
+        resumeDetection(dataset_id, attribute, dep, depViol);
       } else {
         setDetectionSettings({
           attribute: attribute,

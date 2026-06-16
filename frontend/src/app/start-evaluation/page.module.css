@@ -1,0 +1,27 @@
+.page {
+  display: grid;
+  align-items: start;
+  justify-items: center;
+  padding: 40px;
+  gap: 32px;
+  font-family: var(--font-geist-sans);
+}
+
+.stickyHeader {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.uploadRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.analysisChips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}

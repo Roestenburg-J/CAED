@@ -93,7 +93,7 @@ export default function Home() {
         <Button variant="outlined" onClick={() => router.push("/detect")}>
           Detect Errors
         </Button>
-        <Button variant="outlined" onClick={() => router.push("/evaluate")}>
+        <Button variant="outlined" onClick={() => router.push("/start-evaluation")}>
           Evaluate Tool
         </Button>
       </Box>
